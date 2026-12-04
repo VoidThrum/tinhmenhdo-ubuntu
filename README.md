@@ -1,34 +1,29 @@
-# TinhMenhDo Ubuntu: Pure Vanilla GNOME & Minimalist Linux Desktop Experience
+# TinhMenhDo Ubuntu: vanilla GNOME on Ubuntu, without Snap
 
-[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS%20%7C%2024.10-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS%20%7C%2026.04%20LTS-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![GNOME](https://img.shields.io/badge/Desktop-Pure%20Vanilla%20GNOME-4a86cf?logo=gnome&logoColor=white)](https://www.gnome.org/)
 [![Input Method](https://img.shields.io/badge/Vietnamese%20IME-SKey%20(fcitx5--skey)-brightgreen)](https://github.com/collyn/skey)
 [![Package Format](https://img.shields.io/badge/Package-Debian%20Metapackage-A81D33?logo=debian&logoColor=white)](debian/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](debian/copyright)
 
-> **TinhMenhDo Ubuntu** is a Debian metapackage designed to transform Ubuntu into an elegant, high-performance **Pure Vanilla GNOME** environment. It completely strips away Snap, Ubuntu Dock, and Canonical's customized Yaru branding in favor of standard upstream Adwaita, a native Flatpak/Flathub application ecosystem, a modern Zsh shell, and an out-of-the-box Vietnamese input experience with SKey.
+TinhMenhDo Ubuntu is a Debian metapackage that turns a stock Ubuntu desktop into upstream GNOME. It removes Snap, Ubuntu Dock and the Yaru themes, uses Adwaita and Flatpak from Flathub instead, sets Zsh as the login shell, and sets up Vietnamese typing with SKey.
 
----
+## What it changes
 
-## 🌟 Key Features
+- **Desktop.** Installs `vanilla-gnome-desktop` and the Adwaita theme. `ubuntu-dock` and the `yaru-theme-*` packages conflict with this package, so APT removes them and an APT pin keeps them from coming back. The result looks like GNOME on Fedora Workstation or Arch.
+- **Apps.** `snapd` and its desktop integration packages are removed. GNOME Software with the Flatpak plugin handles apps, and the Flathub remote is added system wide.
+- **Vietnamese input.** Fcitx5 starts at login with [SKey](https://github.com/collyn/skey) (`fcitx5-skey`), the input engine written by [Nguyễn Tiến Huy (collyn)](https://github.com/collyn). SKey supports Telex and VNI on Wayland and X11, and avoids the dropped letters and stray underlines that other engines often cause in Chrome and Electron apps such as VS Code, Discord and Slack. The package runs `skey-setup -y` for every desktop user during installation.
+- **Shell.** Zsh becomes the login shell for existing and new users, with Oh My Zsh, the Git and history-substring-search plugins, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and a history shared between terminals.
+- **Remote access.** [PhoLink](https://github.com/VoidThrum/pholink) lets you control the computer from a browser on the same LAN or VPN, with no account or server. No device can take control until you pair it from the PhoLink window and approve it on the computer. Tailscale and RustDesk are also installed.
+- **Extra software.** Google Chrome Stable, 7-Zip, unzip, File Roller, the Noto fonts and the GNOME Extensions app.
 
-- **Pure Vanilla GNOME Experience**: Experience GNOME in its authentic upstream form, just like Fedora workstation or Arch GNOME. Eliminates Canonical's modifications (`ubuntu-dock`, `yaru-theme-*`), providing a clean, distraction-free desktop with the modern Adwaita design language.
-- **Flawless Vietnamese Typing with [SKey](https://github.com/collyn/skey)**:
-  - Bundled with **SKey** (`fcitx5-skey`) – the next-generation Vietnamese input engine developed and optimized by **[Nguyễn Tiến Huy (collyn)](https://github.com/collyn)** ([collyn/skey](https://github.com/collyn/skey)).
-  - **Eliminates common Linux typing issues**: No swallowed letters, missing characters, or unwanted underlines in **Google Chrome**, **Electron apps** (VS Code, Discord, Slack), or heavy developer IDEs.
-  - **Complete Wayland & X11 compatibility**: Full support for Telex and VNI typing methods. Automatically configures and launches `skey-setup -y` on installation.
-- **Snap-Free Architecture with Flatpak & Flathub**: Thoroughly removes `snapd` and associated daemon packages, replacing them with a system-wide **Flathub** repository and **GNOME Software (with Flatpak plugin)** for isolated, fast, and secure app management.
-- **Enhanced Terminal & Shell Environment**: Sets **Zsh** as the default shell across current and newly created users. Pre-configured with **Oh My Zsh**, Git integration, history substring search, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and persistent shared command history.
-- **Ready-to-Work Toolset**: Comes ready with Google Chrome Stable (amd64), Tailscale (mesh VPN), RustDesk (open-source remote desktop), 7-Zip, Unzip, File Roller, comprehensive Noto fonts, and the GNOME Extensions Manager.
-- **Clean & Transparent Debian Packaging**: Built strictly as a standard Debian metapackage with declarative `Conflicts` and `Breaks`. No third-party PPA bloat, no invasive recursive scripts, and no modification of personal user data.
+The package uses only declarative `Conflicts` and `Breaks`. It adds no PPAs, does not call APT from its scripts, and does not delete user data.
 
----
+## Installation
 
-## 🚀 Installation
+### From the APT repository (recommended)
 
-### Method 1: Automatic Installation via APT Repository (Recommended)
-
-On Ubuntu 24.04 LTS (Noble) or supported releases, run the automated installation script:
+The installer supports Ubuntu 24.04 LTS (Noble) and Ubuntu 26.04 LTS (Resolute) on amd64 and arm64:
 
 ```bash
 curl --fail --silent --show-error --location \
@@ -38,99 +33,73 @@ chmod 700 /tmp/install-tinhmenhdo.sh
 sudo /tmp/install-tinhmenhdo.sh
 ```
 
-> **How it works:** The script verifies the repository's GPG key fingerprint, configures signed APT sources, installs `tinhmenhdo-ubuntu` with recommended packages (SKey, Chrome, Tailscale, RustDesk), and automatically runs post-setup hooks.
+The script checks the fingerprint of the repository's GPG key, adds a signed APT source, and installs `tinhmenhdo-ubuntu` together with SKey, Chrome, Tailscale, RustDesk and PhoLink.
 
----
+SKey, Google Chrome and PhoLink are published for amd64 only. On arm64 APT skips them, and Tailscale and RustDesk are still installed.
 
-### Method 2: Local `.deb` Package Installation
+### From a local `.deb`
 
-Download the latest `.deb` packages from the [GitHub Releases](../../releases) page:
+Download the `.deb` files from the [GitHub Releases](../../releases) page and install them:
 
 ```bash
 sudo apt install ./tinhmenhdo-ubuntu_*.deb
 ```
 
-*Tip: If downloading companion packages (SKey, Tailscale, RustDesk) together, place them in a single folder and install them all with `sudo apt install ./*.deb`.*
+To install SKey, Tailscale, RustDesk and PhoLink at the same time, put their `.deb` files in the same folder and run `sudo apt install ./*.deb`.
 
----
+## After installation
 
-## ⚙️ Post-Installation Setup
+1. Log out or reboot, then choose the **GNOME** session (not Ubuntu) on the login screen.
+2. SKey and Fcitx5 start at login. `Ctrl+Space` switches typing on and off, and `skey-setup -y` reconfigures SKey at any time.
+3. Sign in to Tailscale with `sudo tailscale up`. The `rustdesk.service` unit is already enabled; open RustDesk to see your ID and password or to set a self-hosted relay.
+4. To control this computer from another device, open PhoLink from the menu and click "Let another device control this computer". The PhoLink icon sits in the tray from login, and the [PhoLink README](https://github.com/VoidThrum/pholink#usage) covers pairing and passkeys.
+5. Open a new terminal tab, or run `exec zsh`, to load the Oh My Zsh theme and plugins.
 
-1. **Session Selection**: Log out or reboot. On the display manager login screen, select **GNOME** (Vanilla GNOME session) rather than Ubuntu.
-2. **Vietnamese Input (SKey)**: SKey and Fcitx5 start automatically upon login. You can toggle typing with `Ctrl+Space` or run `skey-setup -y` anytime for reconfiguration.
-3. **Services**:
-   - **Tailscale**: Authenticate on first run with:
-     ```bash
-     sudo tailscale up
-     ```
-   - **RustDesk**: The background service `rustdesk.service` is pre-enabled. Simply open the app to view your connection ID/password or configure a self-hosted relay.
-4. **Terminal / Shell**: Open a new terminal tab or run `exec zsh` to activate the Oh My Zsh theme and plugins.
-
----
-
-## 🔄 Updates & Upgrades
-
-To update `tinhmenhdo-ubuntu` when a new release is published to the APT repository:
+## Updates
 
 ```bash
 sudo apt update
 sudo apt install --only-upgrade tinhmenhdo-ubuntu
 ```
 
-Or perform a full system upgrade:
+A full `sudo apt update && sudo apt upgrade -y` also picks up new releases.
 
-```bash
-sudo apt update && sudo apt upgrade -y
-```
+## Repair
 
----
-
-## 🛠️ Troubleshooting & Repair
-
-If you encounter issues where Zsh does not load the Oh My Zsh theme, plugins fail to execute, or user shell dotfiles become corrupted, run a repair reinstall:
+If Zsh does not load the Oh My Zsh theme or plugins, or a shell dotfile is broken, reinstall the package:
 
 ```bash
 sudo apt update && sudo apt --reinstall install tinhmenhdo-ubuntu -y
 ```
 
-This will trigger the package configuration routines to:
-- Restore package-provided Zsh configurations in `/usr/share/tinhmenhdo-ubuntu/`.
-- Clean up any invalid or broken `.zshrc` blocks and re-link the packaged settings.
-- Ensure `~/.oh-my-zsh` is cloned and present.
-- Re-run `skey-setup -y` for all desktop users.
+Reinstalling restores the Zsh configuration in `/usr/share/tinhmenhdo-ubuntu/`, replaces a broken source block in `~/.zshrc`, clones `~/.oh-my-zsh` if it is missing, and runs `skey-setup -y` again for every desktop user. A `~/.zshrc` that is a symlink (from stow or chezmoi, for example) is never modified. Open a new terminal or run `exec zsh` afterwards.
 
-After running the repair command, apply the changes immediately by opening a new terminal window or running:
-
-```bash
-exec zsh
-```
-
----
-
-## 🗑️ Uninstallation
-
-To remove the metapackage:
+## Uninstallation
 
 ```bash
 sudo apt remove tinhmenhdo-ubuntu
+```
+
+From version 1.0.15, removal puts every account the package moved to Zsh back on its previous login shell, and restores the default shell for new users. Installs made before 1.0.15 recorded no previous shell, so those accounts go back to Bash. Accounts that used Zsh before the package was installed keep it.
+
+Check your login shell before you remove dependencies:
+
+```bash
+getent passwd "$USER" | cut -d: -f7   # must not be /usr/bin/zsh if you remove zsh
 sudo apt autoremove --purge
 ```
 
-> *Note*: Removing the metapackage does not automatically restore previously removed components (such as Snap or Ubuntu Dock).
+To keep Zsh after removal, run `sudo apt-mark manual zsh` first.
 
----
+Removal does not bring back Snap, Ubuntu Dock or the Yaru themes. The `# >>> tinhmenhdo-ubuntu zsh configuration >>>` block stays in an existing `~/.zshrc`; it does nothing once the package files are gone.
 
-## 🤝 Credits & Acknowledgments
+## Credits
 
 - **Nhà tài trợ & Bảo trợ hạ tầng (Sponsor)**:
   Trân trọng cảm ơn hệ thống **[TinhMenhDo.com](https://tinhmenhdo.com)** – Nền tảng tra cứu và [lập lá số Tử Vi](https://tinhmenhdo.com/tu-vi/la-so-tu-vi-viet-nam), [Tứ Trụ (Bát Tự)](https://tinhmenhdo.com/tu-vi-tu-tru/bazi-full-tu-tru-bat-tu-chinh-xac), gieo quẻ [Kinh Dịch](https://tinhmenhdo.com/gieo-que-kinh-dich), [xem ngày giờ tốt xấu](https://tinhmenhdo.com/xem-ngay-gio-tot-xau) và tính toán [tiết khí chính xác](https://tinhmenhdo.com/tiet-khi-chinh-xac) hàng đầu Việt Nam – đã đồng hành tài trợ và cung cấp hạ tầng phần cứng thử nghiệm thực tế cho dự án.
-- **Vietnamese Input Engine (SKey)**:
-  Special thanks to **[Nguyễn Tiến Huy](https://github.com/collyn)** for authoring and maintaining **[SKey](https://github.com/collyn/skey)** (`fcitx5-skey`), providing the smoothest and most dependable Vietnamese typing experience available on modern Linux desktop environments.
-- **Open-Source Communities**:
-  Gratitude to the open-source contributors behind **GNOME**, **Flatpak**, **Fcitx5**, **Oh My Zsh**, **Tailscale**, and **RustDesk**.
+- [Nguyễn Tiến Huy](https://github.com/collyn) writes and maintains [SKey](https://github.com/collyn/skey) (`fcitx5-skey`), the Vietnamese input engine this profile ships.
+- Thanks to the contributors behind GNOME, Flatpak, Fcitx5, Oh My Zsh, Tailscale and RustDesk. PhoLink is built on the streaming code of [Lunaris](https://github.com/collyn/lunaris), also by Nguyễn Tiến Huy.
 
----
+## License
 
-## 📄 License
-
-Distributed under the [MIT License](debian/copyright) for configuration and packaging scripts. Third-party software packages (including Google Chrome, Tailscale, RustDesk) remain under the terms of their respective vendor licenses.
+The configuration and packaging scripts are released under the [MIT License](debian/copyright). Google Chrome, Tailscale, RustDesk, PhoLink (GPL-3.0-or-later) and other third-party packages keep their vendors' licenses.

@@ -15,11 +15,19 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential debhelper devscripts dpkg-dev apt-utils gnupg shellcheck
+          sudo apt-get install --yes build-essential debhelper devscripts dpkg-dev apt-utils gnupg shellcheck lintian
       - name: Check shell scripts
         run: |
-          sh -n install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/postrm debian/rules
-          shellcheck install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/postrm
+          sh -n install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/prerm debian/postrm tests/maintainer-scripts.sh
+          shellcheck install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/prerm debian/postrm tests/maintainer-scripts.sh
+      - name: Check changelog matches tag
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          version=$(dpkg-parsechangelog -S Version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match debian/changelog version $version" >&2
+            exit 1
+          fi
       - name: Build Debian package
         run: dpkg-buildpackage -us -uc -b
       - name: Inspect package
@@ -28,3 +36,14 @@ jobs:
           test -n "$deb"
           dpkg-deb --info "$deb"
           dpkg-deb --contents "$deb"
+      - name: Lintian
+        run: lintian --fail-on error,warning ../tinhmenhdo-ubuntu_*.deb
+      - name: Test maintainer scripts in a clean container
+        run: |
+          deb=$(find .. -maxdepth 1 -name 'tinhmenhdo-ubuntu_*.deb' -print -quit)
+          cp "$deb" ./pkg.deb
+          for image in ubuntu:24.04 ubuntu:26.04; do
+            echo "== $image"
+            docker run --rm -v "$PWD:/src" -w /src "$image" \
+              tests/maintainer-scripts.sh ./pkg.deb
+          done

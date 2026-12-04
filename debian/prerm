@@ -1,0 +1,79 @@
+#!/bin/sh
+set -eu
+
+# On removal, undo the default-shell changes made by postinst so no account
+# is left pointing at /usr/bin/zsh once zsh is autoremoved. Upgrades keep
+# everything as it is.
+[ "$1" = remove ] || exit 0
+
+state_dir=/var/lib/tinhmenhdo-ubuntu
+
+recorded() {
+    [ -r "$state_dir/shells" ] || return 0
+    awk -F: -v u="$1" '$1 == u { sub(/^[^:]*:/, ""); print; exit }' \
+        "$state_dir/shells"
+}
+
+if command -v usermod >/dev/null 2>&1; then
+    while IFS=: read -r user _ uid _ _ home shell; do
+        case "$uid" in
+            ''|*[!0-9]*) continue ;;
+        esac
+        [ "$uid" -ge 1000 ] 2>/dev/null || continue
+        [ "$uid" -lt 60000 ] 2>/dev/null || continue
+        [ -d "$home" ] || continue
+        [ "$home" != /nonexistent ] || continue
+        case "$shell" in
+            /usr/bin/zsh|/bin/zsh) ;;
+            *) continue ;;
+        esac
+        target=$(recorded "$user" || true)
+        [ "$target" = keep ] && continue
+        case "$target" in
+            /usr/bin/zsh|/bin/zsh|'') target=/bin/bash ;;
+        esac
+        [ -x "$target" ] || target=/bin/bash
+        usermod -s "$target" "$user" >/dev/null 2>&1 || true
+    done <<END
+$(getent passwd)
+END
+fi
+
+if command -v useradd >/dev/null 2>&1 \
+    && useradd -D 2>/dev/null | grep -qx 'SHELL=/usr/bin/zsh'; then
+    orig=/bin/sh
+    if [ -r "$state_dir/useradd-shell" ]; then
+        orig=$(head -n1 "$state_dir/useradd-shell")
+    fi
+    case "$orig" in
+        *zsh) orig=/bin/sh ;;
+    esac
+    useradd -D -s "${orig:-/bin/sh}" >/dev/null 2>&1 || true
+fi
+
+if [ -w /etc/adduser.conf ] && grep -qx 'DSHELL=/usr/bin/zsh' /etc/adduser.conf; then
+    orig=DSHELL=/bin/bash
+    if [ -r "$state_dir/adduser-dshell" ]; then
+        orig=$(head -n1 "$state_dir/adduser-dshell")
+    fi
+    case "$orig" in
+        *=*/zsh) orig=DSHELL=/bin/bash ;;
+    esac
+    if [ -z "$orig" ]; then
+        sed -i '/^DSHELL=\/usr\/bin\/zsh$/d' /etc/adduser.conf || true
+    else
+        tmp=$(mktemp)
+        if awk -v line="$orig" '$0 == "DSHELL=/usr/bin/zsh" { print line; next } { print }' \
+            /etc/adduser.conf > "$tmp"; then
+            cat "$tmp" > /etc/adduser.conf || true
+        fi
+        rm -f "$tmp"
+    fi
+fi
+
+# postrm clears the recorded state once removal succeeds; if removal fails,
+# postinst abort-remove reapplies the Zsh settings from the same records.
+
+#DEBHELPER#
+
+exit 0

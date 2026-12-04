@@ -20,6 +20,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes build-essential debhelper devscripts dpkg-dev apt-utils gnupg
 
+      - name: Check changelog matches tag
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          version=$(dpkg-parsechangelog -S Version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match debian/changelog version $version" >&2
+            exit 1
+          fi
+
       - name: Build Debian package
         run: dpkg-buildpackage -us -uc -b
 
@@ -34,6 +43,16 @@ jobs:
         run: |
           gh release download --repo collyn/skey --pattern 'fcitx5-skey_*_amd64.deb' \
             --dir artifacts --clobber
+
+      - name: Download PhoLink package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo VoidThrum/pholink \
+            --pattern 'pholink_*_amd64.deb' --pattern SHA256SUMS \
+            --dir pholink-download --clobber
+          (cd pholink-download && sha256sum --check --ignore-missing SHA256SUMS)
+          mv pholink-download/pholink_*_amd64.deb artifacts/
 
       - name: Download Google Chrome package
         run: |

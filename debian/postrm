@@ -3,4 +3,19 @@ set -eu
 
 # Do not remove the Flathub remote on package removal: it may be used by the
 # administrator for other Flatpak applications. Removal is explicit and safe.
+
+case "$1" in
+    remove)
+        # prerm restored the shells; a later install records them afresh.
+        rm -f /var/lib/tinhmenhdo-ubuntu/shells \
+            /var/lib/tinhmenhdo-ubuntu/useradd-shell \
+            /var/lib/tinhmenhdo-ubuntu/adduser-dshell
+        ;;
+    purge)
+        rm -rf /var/lib/tinhmenhdo-ubuntu
+        ;;
+esac
+
+#DEBHELPER#
+
 exit 0

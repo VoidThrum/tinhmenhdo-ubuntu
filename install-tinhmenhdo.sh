@@ -112,7 +112,9 @@ install -m 0644 "$tmp_source" "$REPO_SOURCE"
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install --yes tinhmenhdo-ubuntu
 
-# Automatically run skey-setup for the user who invoked sudo or desktop users
+# fcitx5-skey is only a Recommends, so dpkg may configure it after
+# tinhmenhdo-ubuntu and the postinst then finds no skey-setup. Run it here
+# for the user who invoked sudo; repeating it is harmless.
 if command -v skey-setup >/dev/null 2>&1; then
     target_user="${SUDO_USER:-}"
     if [ -n "$target_user" ] && [ "$target_user" != root ] && id "$target_user" >/dev/null 2>&1; then
@@ -120,9 +122,12 @@ if command -v skey-setup >/dev/null 2>&1; then
         if [ -d "$target_home" ]; then
             runuser -u "$target_user" -- env HOME="$target_home" \
                 USER="$target_user" LOGNAME="$target_user" \
+                XDG_CONFIG_HOME="$target_home/.config" \
+                XDG_DATA_HOME="$target_home/.local/share" \
                 skey-setup -y >/dev/null 2>&1 || true
         fi
     fi
 fi
+
 
 echo "TinhMenhDo Ubuntu installed for Ubuntu $CODENAME. Log out and select the GNOME session, or reboot."

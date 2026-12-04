@@ -42,6 +42,10 @@ trustdb.gpg
 .DS_Store
 Thumbs.db
 
+# Claude Code local state
+/.claude/
+/.codegraph/
+
 # Local test output
 .pytest_cache/
 coverage/

@@ -25,7 +25,49 @@ if [ "$1" = configure ]; then
     fi
 fi
 
-if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
+if { [ "$1" = configure ] || [ "$1" = abort-remove ]; } && command -v zsh >/dev/null 2>&1; then
+    # Remember what this package changes so prerm can restore it on removal.
+    # Installs older than 1.0.15 did not record anything; assume the Ubuntu
+    # defaults for them.
+    state_dir=/var/lib/tinhmenhdo-ubuntu
+    install -d -m 0755 "$state_dir"
+    legacy=false
+    if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 1.0.15; then
+        legacy=true
+    fi
+    first_record=false
+    if [ ! -e "$state_dir/shells" ]; then
+        first_record=true
+        : > "$state_dir/shells"
+    fi
+
+    if [ ! -e "$state_dir/useradd-shell" ]; then
+        if [ "$legacy" = true ]; then
+            orig=/bin/sh
+        else
+            orig=$(useradd -D 2>/dev/null | sed -n 's/^SHELL=//p' || true)
+        fi
+        case "$orig" in
+            ''|*/zsh) orig=/bin/sh ;;
+        esac
+        printf '%s\n' "$orig" > "$state_dir/useradd-shell"
+    fi
+    if [ ! -e "$state_dir/adduser-dshell" ] && [ -f /etc/adduser.conf ]; then
+        if [ "$legacy" = true ]; then
+            printf '%s\n' 'DSHELL=/bin/bash' > "$state_dir/adduser-dshell"
+        else
+            # Prefer the active line; empty file means no DSHELL line existed,
+            # so removal deletes ours. A Zsh value is a leftover from an
+            # earlier install and is never treated as the original.
+            orig=$(grep -m1 -E '^DSHELL=' /etc/adduser.conf 2>/dev/null \
+                || grep -m1 -E '^#DSHELL=' /etc/adduser.conf 2>/dev/null || true)
+            case "$orig" in
+                *=*/zsh) orig=DSHELL=/bin/bash ;;
+            esac
+            printf '%s\n' "$orig" | sed '/^$/d' > "$state_dir/adduser-dshell"
+        fi
+    fi
+
     # Make Zsh the default for users created after this package is installed.
     if command -v useradd >/dev/null 2>&1; then
         useradd -D -s /usr/bin/zsh >/dev/null 2>&1 || true
@@ -39,6 +81,28 @@ if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
             printf '%s\n' 'DSHELL=/usr/bin/zsh' >> /etc/adduser.conf || true
         fi
     fi
+
+    record_shell() {
+        user=$1
+        shell=$2
+        if awk -F: -v u="$user" '$1 == u { found = 1 } END { exit !found }' \
+            "$state_dir/shells" 2>/dev/null; then
+            return 0
+        fi
+        case "$shell" in
+            /usr/bin/zsh|/bin/zsh)
+                if [ "$legacy" = true ]; then
+                    printf '%s:%s\n' "$user" /bin/bash >> "$state_dir/shells"
+                elif [ "$first_record" = true ]; then
+                    # The user chose Zsh before this package: keep it.
+                    printf '%s:%s\n' "$user" keep >> "$state_dir/shells"
+                fi
+                ;;
+            *)
+                printf '%s:%s\n' "$user" "$shell" >> "$state_dir/shells"
+                ;;
+        esac
+    }
 
     reset_ptyxis() {
         user=$1
@@ -62,6 +126,7 @@ if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
     configure_user() {
         user=$1
         home=$2
+        shell=$3
         group=$(id -gn "$user" 2>/dev/null || true)
         [ -n "$group" ] || return 0
 
@@ -74,17 +139,32 @@ if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
             pkg_zshrc=/usr/share/tinhmenhdo-ubuntu/zshrc
         fi
 
-        if [ ! -e "$home/.zshrc" ]; then
+        source_line="[ -r $pkg_zshrc ] && . $pkg_zshrc"
+        if [ -L "$home/.zshrc" ]; then
+            # Managed dotfiles (stow, chezmoi, ...): never rewrite them.
+            :
+        elif [ ! -e "$home/.zshrc" ]; then
             install -o "$user" -g "$group" -m 0644 \
                 "$pkg_zshrc" "$home/.zshrc" || true
-        else
-            # Strip previous faulty marker blocks if any existed
-            sed -i '/# >>> tinhmenhdo-ubuntu zsh configuration >>>/,/# <<< tinhmenhdo-ubuntu zsh configuration <<</d' "$home/.zshrc" 2>/dev/null || true
-            {
-                printf '\n%s\n' '# >>> tinhmenhdo-ubuntu zsh configuration >>>'
-                printf '%s\n' "[ -r $pkg_zshrc ] && . $pkg_zshrc"
-                printf '%s\n' '# <<< tinhmenhdo-ubuntu zsh configuration <<<'
-            } >> "$home/.zshrc" || true
+        elif [ -f "$home/.zshrc" ]; then
+            # Run as the user so a symlink swapped in after the check above
+            # can never make root write elsewhere. The inner script expands
+            # its own positional parameters.
+            begin='# >>> tinhmenhdo-ubuntu zsh configuration >>>'
+            end='# <<< tinhmenhdo-ubuntu zsh configuration <<<'
+            # shellcheck disable=SC2016
+            runuser -u "$user" -- sh -c '
+                f=$1 line=$2 begin=$3 end=$4
+                [ -L "$f" ] && exit 0
+                grep -qxF "# TinhMenhDo Ubuntu Zsh configuration." "$f" && exit 0
+                grep -qxF "$line" "$f" && exit 0
+                tmp=$(mktemp "$f.XXXXXX") || exit 0
+                awk -v b="$begin" -v e="$end" \
+                    "\$0 == b { skip = 1; next } \$0 == e { skip = 0; next } !skip" \
+                    "$f" > "$tmp" && cat "$tmp" > "$f"
+                rm -f "$tmp"
+                printf "\n%s\n%s\n%s\n" "$begin" "$line" "$end" >> "$f"
+            ' sh "$home/.zshrc" "$source_line" "$begin" "$end" || true
         fi
 
         # A failed network clone is deliberately retryable on the next
@@ -105,6 +185,7 @@ if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
         fi
 
         # usermod is non-interactive and safe to repeat.
+        record_shell "$user" "$shell" || true
         if command -v usermod >/dev/null 2>&1; then
             usermod -s /usr/bin/zsh "$user" >/dev/null 2>&1 || true
         fi
@@ -133,7 +214,7 @@ if [ "$1" = configure ] && command -v zsh >/dev/null 2>&1; then
         case "$shell" in
             */false|*/nologin) continue ;;
         esac
-        configure_user "$user" "$home" || true
+        configure_user "$user" "$home" "$shell" || true
     done <<EOF
 $(getent passwd)
 EOF
@@ -143,9 +224,14 @@ fi
 # setup. These commands are safe to repeat and harmless in non-systemd builds.
 if command -v systemctl >/dev/null 2>&1; then
     systemctl enable tailscaled.service >/dev/null 2>&1 || true
-    systemctl start tailscaled.service >/dev/null 2>&1 || true
     systemctl enable rustdesk.service >/dev/null 2>&1 || true
-    systemctl start rustdesk.service >/dev/null 2>&1 || true
+    # Starting units only works on a running systemd, not in a chroot.
+    if [ -d /run/systemd/system ]; then
+        systemctl start tailscaled.service >/dev/null 2>&1 || true
+        systemctl start rustdesk.service >/dev/null 2>&1 || true
+    fi
 fi
+
+#DEBHELPER#
 
 exit 0
