@@ -18,8 +18,8 @@ jobs:
           sudo apt-get install --yes build-essential debhelper devscripts dpkg-dev apt-utils gnupg shellcheck lintian
       - name: Check shell scripts
         run: |
-          sh -n install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/prerm debian/postrm tests/maintainer-scripts.sh
-          shellcheck install-tinhmenhdo.sh repo/build-repo.sh debian/postinst debian/prerm debian/postrm tests/maintainer-scripts.sh
+          sh -n install-tinhmenhdo.sh repo/build-repo.sh debian/ubuntu-pure-gnome-tinhmenhdo.postinst debian/ubuntu-pure-gnome-tinhmenhdo.prerm debian/ubuntu-pure-gnome-tinhmenhdo.postrm debian/tinhmenhdo-ubuntu.preinst tests/maintainer-scripts.sh
+          shellcheck install-tinhmenhdo.sh repo/build-repo.sh debian/ubuntu-pure-gnome-tinhmenhdo.postinst debian/ubuntu-pure-gnome-tinhmenhdo.prerm debian/ubuntu-pure-gnome-tinhmenhdo.postrm debian/tinhmenhdo-ubuntu.preinst tests/maintainer-scripts.sh
       - name: Check changelog matches tag
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |

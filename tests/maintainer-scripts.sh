@@ -1,7 +1,7 @@
 #!/bin/sh
 # Integration test for debian/postinst, prerm and postrm.
 # Checks are passed as strings and evaluated later, so single quotes are intended.
-# shellcheck disable=SC2016,SC2034,SC2317
+# shellcheck disable=SC2016,SC2034,SC2317,SC2329
 # Run as root inside a disposable Ubuntu container:
 #   docker run --rm -v "$PWD:/src" -w /src ubuntu:24.04 \
 #     tests/maintainer-scripts.sh ./pkg.deb [./transitional.deb ./old-1.0.15.deb ./old-1.0.14.deb]
