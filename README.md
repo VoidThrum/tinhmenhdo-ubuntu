@@ -1,4 +1,4 @@
-# TinhMenhDo Ubuntu: vanilla GNOME on Ubuntu, without Snap
+# Vanilla Ubuntu: upstream GNOME on Ubuntu, without Snap
 
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS%20%7C%2026.04%20LTS-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![GNOME](https://img.shields.io/badge/Desktop-Pure%20Vanilla%20GNOME-4a86cf?logo=gnome&logoColor=white)](https://www.gnome.org/)
@@ -6,7 +6,7 @@
 [![Package Format](https://img.shields.io/badge/Package-Debian%20Metapackage-A81D33?logo=debian&logoColor=white)](debian/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](debian/copyright)
 
-TinhMenhDo Ubuntu is a Debian metapackage that turns a stock Ubuntu desktop into upstream GNOME. It removes Snap, Ubuntu Dock and the Yaru themes, uses Adwaita and Flatpak from Flathub instead, sets Zsh as the login shell, and sets up Vietnamese typing with SKey.
+Vanilla Ubuntu ships `tinhmenhdo-ubuntu`, a Debian metapackage that turns a stock Ubuntu desktop into upstream GNOME. It removes Snap, Ubuntu Dock and the Yaru themes, uses Adwaita and Flatpak from Flathub instead, sets Zsh as the login shell, and sets up Vietnamese typing with SKey.
 
 ## What it changes
 
@@ -27,7 +27,7 @@ The installer supports Ubuntu 24.04 LTS (Noble) and Ubuntu 26.04 LTS (Resolute) 
 
 ```bash
 curl --fail --silent --show-error --location \
-  https://voidthrum.github.io/tinhmenhdo-ubuntu/install-tinhmenhdo.sh \
+  https://voidthrum.github.io/vanilla-ubuntu/install-tinhmenhdo.sh \
   -o /tmp/install-tinhmenhdo.sh
 chmod 700 /tmp/install-tinhmenhdo.sh
 sudo /tmp/install-tinhmenhdo.sh
@@ -63,6 +63,18 @@ sudo apt install --only-upgrade tinhmenhdo-ubuntu
 ```
 
 A full `sudo apt update && sudo apt upgrade -y` also picks up new releases.
+
+### Moving from the old repository address
+
+This repository used to be called `tinhmenhdo-ubuntu`, and its APT repository lived at `voidthrum.github.io/tinhmenhdo-ubuntu`. GitHub does not redirect that address, so machines installed before the rename get a 404 from `apt update`. Point them at the new address once:
+
+```bash
+sudo sed -i 's|voidthrum.github.io/tinhmenhdo-ubuntu|voidthrum.github.io/vanilla-ubuntu|' \
+  /etc/apt/sources.list.d/tinhmenhdo-ubuntu.sources
+sudo apt update
+```
+
+Running the installer again does the same thing.
 
 ## Repair
 
