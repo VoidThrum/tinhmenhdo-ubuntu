@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# Remember the version installed under the old name, so the postinst of
+# ubuntu-pure-gnome-tinhmenhdo knows whether shells were recorded before.
+if [ "$1" = upgrade ] && [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 1.0.16; then
+    install -d -m 0755 /var/lib/tinhmenhdo-ubuntu
+    printf '%s\n' "$2" > /var/lib/tinhmenhdo-ubuntu/renamed-from
+fi
+
+#DEBHELPER#
+
+exit 0

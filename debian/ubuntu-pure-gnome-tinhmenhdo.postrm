@@ -9,7 +9,8 @@ case "$1" in
         # prerm restored the shells; a later install records them afresh.
         rm -f /var/lib/tinhmenhdo-ubuntu/shells \
             /var/lib/tinhmenhdo-ubuntu/useradd-shell \
-            /var/lib/tinhmenhdo-ubuntu/adduser-dshell
+            /var/lib/tinhmenhdo-ubuntu/adduser-dshell \
+            /var/lib/tinhmenhdo-ubuntu/renamed-from
         ;;
     purge)
         rm -rf /var/lib/tinhmenhdo-ubuntu

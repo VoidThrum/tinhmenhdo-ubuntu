@@ -31,8 +31,21 @@ if { [ "$1" = configure ] || [ "$1" = abort-remove ]; } && command -v zsh >/dev/
     # defaults for them.
     state_dir=/var/lib/tinhmenhdo-ubuntu
     install -d -m 0755 "$state_dir"
+    # Before 1.0.16 the package was called tinhmenhdo-ubuntu. On the move to
+    # the new name dpkg passes no previous version: the preinst of the
+    # transitional package saves it, and if that has not run yet the old
+    # package is still unpacked but not reconfigured.
+    prev=${2:-}
+    if [ -z "$prev" ] && [ "$1" = configure ]; then
+        if [ -s "$state_dir/renamed-from" ]; then
+            prev=$(head -n1 "$state_dir/renamed-from")
+        else
+            prev=$(dpkg-query -W -f='${Config-Version}' tinhmenhdo-ubuntu 2>/dev/null || true)
+        fi
+    fi
+    rm -f "$state_dir/renamed-from"
     legacy=false
-    if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 1.0.15; then
+    if [ -n "$prev" ] && dpkg --compare-versions "$prev" lt 1.0.15; then
         legacy=true
     fi
     first_record=false

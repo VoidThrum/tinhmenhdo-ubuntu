@@ -3,7 +3,7 @@ set -eu
 
 # Replace these values before publishing this script. They may also be
 # supplied as environment variables for testing or private deployments.
-REPO_URL=${REPO_URL:-https://YOUR-USER.github.io/tinhmenhdo-ubuntu}
+REPO_URL=${REPO_URL:-https://YOUR-USER.github.io/ubuntu-pure-gnome}
 REPO_KEY_URL=${REPO_KEY_URL:-$REPO_URL/public.key}
 REPO_KEY_FINGERPRINT=${REPO_KEY_FINGERPRINT:-REPLACE_WITH_REPO_KEY_FINGERPRINT}
 REPO_ARCHES=${REPO_ARCHES:-amd64 arm64}
@@ -110,10 +110,10 @@ EOF
 install -m 0644 "$tmp_source" "$REPO_SOURCE"
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install --yes tinhmenhdo-ubuntu
+DEBIAN_FRONTEND=noninteractive apt-get install --yes ubuntu-pure-gnome-tinhmenhdo
 
 # fcitx5-skey is only a Recommends, so dpkg may configure it after
-# tinhmenhdo-ubuntu and the postinst then finds no skey-setup. Run it here
+# ubuntu-pure-gnome-tinhmenhdo and the postinst then finds no skey-setup. Run it here
 # for the user who invoked sudo; repeating it is harmless.
 if command -v skey-setup >/dev/null 2>&1; then
     target_user="${SUDO_USER:-}"

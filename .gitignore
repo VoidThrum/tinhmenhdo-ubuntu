@@ -11,6 +11,7 @@ debian/files
 debian/.debhelper/
 debian/debhelper-build-stamp
 debian/tinhmenhdo-ubuntu/
+debian/ubuntu-pure-gnome-tinhmenhdo/
 
 # Locally generated APT repository and package staging directories
 /public/

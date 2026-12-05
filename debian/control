@@ -1,19 +1,21 @@
-Source: tinhmenhdo-ubuntu
+Source: ubuntu-pure-gnome-tinhmenhdo
 Section: metapackages
 Priority: optional
-Maintainer: TinhMenhDo Ubuntu maintainers <vuquyettam@gmail.com>
+Maintainer: Ubuntu Pure GNOME maintainers <vuquyettam@gmail.com>
 Standards-Version: 4.6.2
 Build-Depends: debhelper-compat (= 13)
 Rules-Requires-Root: no
+Homepage: https://github.com/VoidThrum/ubuntu-pure-gnome
 
-Package: tinhmenhdo-ubuntu
+Package: ubuntu-pure-gnome-tinhmenhdo
 Architecture: all
 Depends: ${misc:Depends}, vanilla-gnome-desktop, gnome-session, gnome-software, gnome-software-plugin-flatpak, flatpak, adwaita-icon-theme, gnome-themes-extra, ubuntu-wallpapers, zsh, zsh-common, git, ca-certificates, zsh-autosuggestions, zsh-syntax-highlighting, dconf-cli, fcitx5, fcitx5-frontend-gtk3, fcitx5-frontend-gtk4, fcitx5-frontend-qt5, fcitx5-config-qt, im-config, p7zip-full, unzip, file-roller, fonts-noto-core, fonts-noto-cjk, fonts-noto-color-emoji, gnome-shell-extension-prefs
 Recommends: fcitx5-skey, google-chrome-stable, tailscale, rustdesk, pholink
 Conflicts: snapd, snapd-desktop-integration, snapd-xdg-open, boot-managed-by-snapd, gnome-software-plugin-snap, gnome-shell-extension-ubuntu-dock, yaru-theme-gnome-shell, yaru-theme-gtk, yaru-theme-icon, yaru-theme-sound, yaru-theme-unity
-Breaks: snapd, snapd-desktop-integration, snapd-xdg-open, boot-managed-by-snapd, gnome-software-plugin-snap, gnome-shell-extension-ubuntu-dock, yaru-theme-gnome-shell, yaru-theme-gtk, yaru-theme-icon, yaru-theme-sound, yaru-theme-unity
-Description: TinhMenhDo Ubuntu vanilla GNOME and Flatpak metapackage
- TinhMenhDo Ubuntu sets up an Ubuntu desktop with the vanilla GNOME
+Replaces: tinhmenhdo-ubuntu (<< 1.0.16)
+Breaks: tinhmenhdo-ubuntu (<< 1.0.16), snapd, snapd-desktop-integration, snapd-xdg-open, boot-managed-by-snapd, gnome-software-plugin-snap, gnome-shell-extension-ubuntu-dock, yaru-theme-gnome-shell, yaru-theme-gtk, yaru-theme-icon, yaru-theme-sound, yaru-theme-unity
+Description: Ubuntu Pure GNOME (TinhMenhDo) desktop metapackage
+ This package sets up an Ubuntu desktop with the vanilla GNOME
  packages, GNOME Software and Flatpak. It conflicts with Snap, the Ubuntu
  Dock extension and the Yaru themes, so APT removes them, and Adwaita is
  installed as the theme and icon set. The Ubuntu wallpaper package stays
@@ -29,3 +31,11 @@ Description: TinhMenhDo Ubuntu vanilla GNOME and Flatpak metapackage
  .
  The package does not delete user data, does not call APT from its
  scripts and adds no third-party PPAs.
+
+Package: tinhmenhdo-ubuntu
+Architecture: all
+Section: oldlibs
+Depends: ${misc:Depends}, ubuntu-pure-gnome-tinhmenhdo (= ${binary:Version})
+Description: transitional package for ubuntu-pure-gnome-tinhmenhdo
+ This package was renamed to ubuntu-pure-gnome-tinhmenhdo. It only pulls
+ in the new package and can be removed safely once the upgrade is done.

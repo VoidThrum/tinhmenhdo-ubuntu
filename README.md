@@ -1,4 +1,4 @@
-# Vanilla Ubuntu: upstream GNOME on Ubuntu, without Snap
+# Ubuntu Pure GNOME: upstream GNOME on Ubuntu, without Snap
 
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS%20%7C%2026.04%20LTS-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![GNOME](https://img.shields.io/badge/Desktop-Pure%20Vanilla%20GNOME-4a86cf?logo=gnome&logoColor=white)](https://www.gnome.org/)
@@ -6,7 +6,7 @@
 [![Package Format](https://img.shields.io/badge/Package-Debian%20Metapackage-A81D33?logo=debian&logoColor=white)](debian/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](debian/copyright)
 
-Vanilla Ubuntu ships `tinhmenhdo-ubuntu`, a Debian metapackage that turns a stock Ubuntu desktop into upstream GNOME. It removes Snap, Ubuntu Dock and the Yaru themes, uses Adwaita and Flatpak from Flathub instead, sets Zsh as the login shell, and sets up Vietnamese typing with SKey.
+Ubuntu Pure GNOME ships `ubuntu-pure-gnome-tinhmenhdo`, a Debian metapackage that turns a stock Ubuntu desktop into upstream GNOME. It removes Snap, Ubuntu Dock and the Yaru themes, uses Adwaita and Flatpak from Flathub instead, sets Zsh as the login shell, and sets up Vietnamese typing with SKey.
 
 ## What it changes
 
@@ -27,13 +27,13 @@ The installer supports Ubuntu 24.04 LTS (Noble) and Ubuntu 26.04 LTS (Resolute) 
 
 ```bash
 curl --fail --silent --show-error --location \
-  https://voidthrum.github.io/vanilla-ubuntu/install-tinhmenhdo.sh \
+  https://voidthrum.github.io/ubuntu-pure-gnome/install-tinhmenhdo.sh \
   -o /tmp/install-tinhmenhdo.sh
 chmod 700 /tmp/install-tinhmenhdo.sh
 sudo /tmp/install-tinhmenhdo.sh
 ```
 
-The script checks the fingerprint of the repository's GPG key, adds a signed APT source, and installs `tinhmenhdo-ubuntu` together with SKey, Chrome, Tailscale, RustDesk and PhoLink.
+The script checks the fingerprint of the repository's GPG key, adds a signed APT source, and installs `ubuntu-pure-gnome-tinhmenhdo` together with SKey, Chrome, Tailscale, RustDesk and PhoLink.
 
 SKey, Google Chrome and PhoLink are published for amd64 only. On arm64 APT skips them, and Tailscale and RustDesk are still installed.
 
@@ -42,7 +42,7 @@ SKey, Google Chrome and PhoLink are published for amd64 only. On arm64 APT skips
 Download the `.deb` files from the [GitHub Releases](../../releases) page and install them:
 
 ```bash
-sudo apt install ./tinhmenhdo-ubuntu_*.deb
+sudo apt install ./ubuntu-pure-gnome-tinhmenhdo_*.deb
 ```
 
 To install SKey, Tailscale, RustDesk and PhoLink at the same time, put their `.deb` files in the same folder and run `sudo apt install ./*.deb`.
@@ -59,29 +59,29 @@ To install SKey, Tailscale, RustDesk and PhoLink at the same time, put their `.d
 
 ```bash
 sudo apt update
-sudo apt install --only-upgrade tinhmenhdo-ubuntu
+sudo apt install --only-upgrade ubuntu-pure-gnome-tinhmenhdo
 ```
 
 A full `sudo apt update && sudo apt upgrade -y` also picks up new releases.
 
-### Moving from the old repository address
+### Moving from the old name
 
-This repository used to be called `tinhmenhdo-ubuntu`, and its APT repository lived at `voidthrum.github.io/tinhmenhdo-ubuntu`. GitHub does not redirect that address, so machines installed before the rename get a 404 from `apt update`. Point them at the new address once:
+Before 1.0.16 this project was called TinhMenhDo Ubuntu: the repository was `tinhmenhdo-ubuntu`, the package was `tinhmenhdo-ubuntu`, and the APT repository lived at `voidthrum.github.io/tinhmenhdo-ubuntu`. GitHub does not redirect that address, so machines installed before the rename get a 404 from `apt update`. Point them at the new address once, then upgrade:
 
 ```bash
-sudo sed -i 's|voidthrum.github.io/tinhmenhdo-ubuntu|voidthrum.github.io/vanilla-ubuntu|' \
+sudo sed -i 's|voidthrum.github.io/[a-z-]*|voidthrum.github.io/ubuntu-pure-gnome|' \
   /etc/apt/sources.list.d/tinhmenhdo-ubuntu.sources
-sudo apt update
+sudo apt update && sudo apt full-upgrade
 ```
 
-Running the installer again does the same thing.
+Running the installer again does the same thing. The upgrade replaces `tinhmenhdo-ubuntu` with `ubuntu-pure-gnome-tinhmenhdo` and keeps your recorded login shells, so removal still restores them. The old name stays behind as an empty transitional package; `sudo apt remove tinhmenhdo-ubuntu` removes it without touching anything else.
 
 ## Repair
 
 If Zsh does not load the Oh My Zsh theme or plugins, or a shell dotfile is broken, reinstall the package:
 
 ```bash
-sudo apt update && sudo apt --reinstall install tinhmenhdo-ubuntu -y
+sudo apt update && sudo apt --reinstall install ubuntu-pure-gnome-tinhmenhdo -y
 ```
 
 Reinstalling restores the Zsh configuration in `/usr/share/tinhmenhdo-ubuntu/`, replaces a broken source block in `~/.zshrc`, clones `~/.oh-my-zsh` if it is missing, and runs `skey-setup -y` again for every desktop user. A `~/.zshrc` that is a symlink (from stow or chezmoi, for example) is never modified. Open a new terminal or run `exec zsh` afterwards.
@@ -89,7 +89,7 @@ Reinstalling restores the Zsh configuration in `/usr/share/tinhmenhdo-ubuntu/`, 
 ## Uninstallation
 
 ```bash
-sudo apt remove tinhmenhdo-ubuntu
+sudo apt remove ubuntu-pure-gnome-tinhmenhdo
 ```
 
 From version 1.0.15, removal puts every account the package moved to Zsh back on its previous login shell, and restores the default shell for new users. Installs made before 1.0.15 recorded no previous shell, so those accounts go back to Bash. Accounts that used Zsh before the package was installed keep it.

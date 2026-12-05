@@ -32,18 +32,22 @@ jobs:
         run: dpkg-buildpackage -us -uc -b
       - name: Inspect package
         run: |
-          deb=$(find .. -maxdepth 1 -name 'tinhmenhdo-ubuntu_*.deb' -print -quit)
-          test -n "$deb"
-          dpkg-deb --info "$deb"
-          dpkg-deb --contents "$deb"
+          for deb in ../ubuntu-pure-gnome-tinhmenhdo_*.deb ../tinhmenhdo-ubuntu_*.deb; do
+            test -f "$deb"
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb"
+          done
       - name: Lintian
-        run: lintian --fail-on error,warning ../tinhmenhdo-ubuntu_*.deb
+        run: lintian --fail-on error,warning ../ubuntu-pure-gnome-tinhmenhdo_*.deb ../tinhmenhdo-ubuntu_*.deb
       - name: Test maintainer scripts in a clean container
         run: |
-          deb=$(find .. -maxdepth 1 -name 'tinhmenhdo-ubuntu_*.deb' -print -quit)
-          cp "$deb" ./pkg.deb
+          cp ../ubuntu-pure-gnome-tinhmenhdo_*.deb ./pkg.deb
+          cp ../tinhmenhdo-ubuntu_*.deb ./transitional.deb
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download"
+          curl -fsSL -o ./old-1.0.15.deb "$base/v1.0.15/tinhmenhdo-ubuntu_1.0.15_all.deb"
+          curl -fsSL -o ./old-1.0.14.deb "$base/v1.0.14/tinhmenhdo-ubuntu_1.0.14_all.deb"
           for image in ubuntu:24.04 ubuntu:26.04; do
             echo "== $image"
             docker run --rm -v "$PWD:/src" -w /src "$image" \
-              tests/maintainer-scripts.sh ./pkg.deb
+              tests/maintainer-scripts.sh ./pkg.deb ./transitional.deb ./old-1.0.15.deb ./old-1.0.14.deb
           done

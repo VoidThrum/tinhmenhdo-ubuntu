@@ -3,10 +3,16 @@
 # Checks are passed as strings and evaluated later, so single quotes are intended.
 # shellcheck disable=SC2016,SC2034,SC2317
 # Run as root inside a disposable Ubuntu container:
-#   docker run --rm -v "$PWD:/src" -w /src ubuntu:24.04 tests/maintainer-scripts.sh ./pkg.deb
+#   docker run --rm -v "$PWD:/src" -w /src ubuntu:24.04 \
+#     tests/maintainer-scripts.sh ./pkg.deb [./transitional.deb ./old-1.0.15.deb ./old-1.0.14.deb]
+# The optional debs test the upgrade from the old tinhmenhdo-ubuntu name.
 set -eu
 
-deb=${1:?usage: $0 PACKAGE.deb}
+deb=${1:?usage: $0 PACKAGE.deb [TRANSITIONAL.deb OLD-1.0.15.deb OLD-1.0.14.deb]}
+transitional=${2:-}
+old15=${3:-}
+old14=${4:-}
+pkg=ubuntu-pure-gnome-tinhmenhdo
 fail=0
 check() {
     if eval "$2"; then
@@ -68,9 +74,9 @@ check "upgrade keeps alice on zsh" '[ "$(shell_of alice)" = /usr/bin/zsh ]'
 check "upgrade keeps recorded state" 'grep -qx alice:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
 
 echo "# failed removal (prerm remove, then postinst abort-remove)"
-/var/lib/dpkg/info/tinhmenhdo-ubuntu.prerm remove
+/var/lib/dpkg/info/$pkg.prerm remove
 check "prerm remove restores alice" '[ "$(shell_of alice)" = /bin/bash ]'
-/var/lib/dpkg/info/tinhmenhdo-ubuntu.postinst abort-remove >/dev/null 2>&1
+/var/lib/dpkg/info/$pkg.postinst abort-remove >/dev/null 2>&1
 check "abort-remove puts alice back on zsh" '[ "$(shell_of alice)" = /usr/bin/zsh ]'
 check "abort-remove restores zsh default" 'useradd -D | grep -qx SHELL=/usr/bin/zsh'
 check "abort-remove keeps alice record" 'grep -qx alice:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
@@ -79,7 +85,7 @@ useradd -m erin                    # created while package installed
 check "new user gets zsh" '[ "$(shell_of erin)" = /usr/bin/zsh ]'
 
 echo "# remove"
-dpkg -r --force-depends tinhmenhdo-ubuntu >/dev/null 2>&1
+dpkg -r --force-depends $pkg >/dev/null 2>&1
 check "alice restored to bash" '[ "$(shell_of alice)" = /bin/bash ]'
 check "dave restored to sh" '[ "$(shell_of dave)" = /bin/sh ]'
 check "carol restored to bash" '[ "$(shell_of carol)" = /bin/bash ]'
@@ -92,9 +98,9 @@ echo "# legacy upgrade (state missing, from 1.0.14)"
 dpkg -i --force-depends "$deb" >/dev/null 2>&1
 rm -rf /var/lib/tinhmenhdo-ubuntu
 usermod -s /usr/bin/zsh bob
-/var/lib/dpkg/info/tinhmenhdo-ubuntu.postinst configure 1.0.14 >/dev/null 2>&1
+/var/lib/dpkg/info/$pkg.postinst configure 1.0.14 >/dev/null 2>&1
 check "legacy records bash for bob" 'grep -qx bob:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
-dpkg -r --force-depends tinhmenhdo-ubuntu >/dev/null 2>&1
+dpkg -r --force-depends $pkg >/dev/null 2>&1
 check "legacy remove gives bob bash" '[ "$(shell_of bob)" = /bin/bash ]'
 check "legacy remove restores DSHELL=/bin/bash" 'grep -qx DSHELL=/bin/bash /etc/adduser.conf'
 check "legacy remove restores useradd /bin/sh" 'useradd -D | grep -qx SHELL=/bin/sh'
@@ -103,14 +109,49 @@ echo "# fresh install over zsh leftovers (old version purged)"
 useradd -D -s /usr/bin/zsh
 sed -i "s|^#\?DSHELL=.*|DSHELL=/usr/bin/zsh|" /etc/adduser.conf
 dpkg -i --force-depends "$deb" >/dev/null 2>&1
-dpkg -r --force-depends tinhmenhdo-ubuntu >/dev/null 2>&1
+dpkg -r --force-depends $pkg >/dev/null 2>&1
 check "leftover useradd zsh not kept" 'useradd -D | grep -qx SHELL=/bin/sh'
 check "leftover DSHELL zsh not kept" 'grep -qx DSHELL=/bin/bash /etc/adduser.conf'
 check "remove clears state" '[ ! -e /var/lib/tinhmenhdo-ubuntu/shells ]'
 
 echo "# purge"
 dpkg -i --force-depends "$deb" >/dev/null 2>&1
-dpkg -P --force-depends tinhmenhdo-ubuntu >/dev/null 2>&1
+dpkg -P --force-depends $pkg >/dev/null 2>&1
 check "purge removes state" '[ ! -e /var/lib/tinhmenhdo-ubuntu ]'
+
+if [ -n "$transitional" ] && [ -n "$old15" ]; then
+    echo "# rename upgrade from tinhmenhdo-ubuntu 1.0.15"
+    usermod -s /usr/bin/zsh bob
+    dpkg -i --force-depends "$old15" >/dev/null 2>&1
+    dpkg -i --force-depends --force-confdef --force-confold "$transitional" "$deb" >/dev/null 2>&1 \
+        || dpkg -i --force-depends --force-confdef --force-confold "$transitional" "$deb"
+    check "new package installed" '[ "$(dpkg-query -W -f="\${Status}" $pkg)" = "install ok installed" ]'
+    check "old name is now transitional" '[ "$(dpkg-query -W -f="\${Version}" tinhmenhdo-ubuntu)" = "$(dpkg-deb -f "$deb" Version)" ]'
+    check "APT pin still present" '[ -f /etc/apt/preferences.d/tinhmenhdo-ubuntu.pref ]'
+    check "skel .zshrc still present" '[ -f /etc/skel/.zshrc ]'
+    check "pin owned by new package" '[ "$(dpkg -S /etc/apt/preferences.d/tinhmenhdo-ubuntu.pref | cut -d: -f1)" = $pkg ]'
+    check "1.0.15 record for alice kept" 'grep -qx alice:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
+    check "1.0.15 keep record for bob kept" 'grep -qx bob:keep /var/lib/tinhmenhdo-ubuntu/shells'
+    dpkg -r tinhmenhdo-ubuntu >/dev/null 2>&1
+    check "removing transitional keeps alice on zsh" '[ "$(shell_of alice)" = /usr/bin/zsh ]'
+    dpkg -r --force-depends $pkg >/dev/null 2>&1
+    check "rename upgrade: alice restored to bash" '[ "$(shell_of alice)" = /bin/bash ]'
+    check "rename upgrade: bob keeps zsh" '[ "$(shell_of bob)" = /usr/bin/zsh ]'
+    dpkg -P --force-depends $pkg >/dev/null 2>&1
+fi
+
+if [ -n "$transitional" ] && [ -n "$old14" ]; then
+    echo "# rename upgrade from tinhmenhdo-ubuntu 1.0.14 (no recorded state)"
+    usermod -s /usr/bin/zsh bob
+    dpkg -i --force-depends "$old14" >/dev/null 2>&1
+    check "1.0.14 recorded nothing" '[ ! -e /var/lib/tinhmenhdo-ubuntu/shells ]'
+    dpkg -i --force-depends --force-confdef --force-confold "$transitional" "$deb" >/dev/null 2>&1
+    check "legacy rename records bash for alice" 'grep -qx alice:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
+    check "legacy rename records bash for bob" 'grep -qx bob:/bin/bash /var/lib/tinhmenhdo-ubuntu/shells'
+    check "rename marker consumed" '[ ! -e /var/lib/tinhmenhdo-ubuntu/renamed-from ]'
+    dpkg -r --force-depends tinhmenhdo-ubuntu $pkg >/dev/null 2>&1
+    check "legacy rename: alice back on bash" '[ "$(shell_of alice)" = /bin/bash ]'
+    check "legacy rename: useradd default restored" 'useradd -D | grep -qx SHELL=/bin/sh'
+fi
 
 exit "$fail"

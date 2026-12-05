@@ -1,8 +1,0 @@
-# The profile deliberately ships a Zsh configuration for newly created users.
-tinhmenhdo-ubuntu: package-contains-file-in-etc-skel [etc/skel/.zshrc]
-# Pinning Snap and Yaru below zero is the purpose of this metapackage.
-tinhmenhdo-ubuntu: package-installs-apt-preferences [etc/apt/preferences.d/tinhmenhdo-ubuntu.pref]
-# Every version of these packages is incompatible with the profile.
-tinhmenhdo-ubuntu: breaks-without-version *
-# Third-party units (tailscaled, rustdesk) are enabled for the recommended packages.
-tinhmenhdo-ubuntu: maintainer-script-calls-systemctl *

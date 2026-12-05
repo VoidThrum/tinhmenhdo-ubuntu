@@ -1,3 +1,14 @@
+ubuntu-pure-gnome-tinhmenhdo (1.0.16) noble; urgency=medium
+
+  * Rename the package to ubuntu-pure-gnome-tinhmenhdo to match the
+    repository, now VoidThrum/ubuntu-pure-gnome. tinhmenhdo-ubuntu stays
+    as a transitional package, so existing installs upgrade in place.
+  * Take the previous version from tinhmenhdo-ubuntu during the rename,
+    so shells set by installs older than 1.0.15 are still restored.
+  * The APT repository moved to voidthrum.github.io/ubuntu-pure-gnome.
+
+ -- Ubuntu Pure GNOME maintainers <vuquyettam@gmail.com>  Sat, 05 Dec 2026 11:43:49 +0700
+
 tinhmenhdo-ubuntu (1.0.15) noble; urgency=medium
 
   * Restore the original login shell, adduser DSHELL and useradd default
